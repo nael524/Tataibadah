@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import '../styles/RekapPemasukan.css'
 
@@ -59,7 +59,7 @@ export default function RekapPemasukan() {
 
   // Modal Pilihan Unduh Rekap
   const [isExportModalOpen, setIsExportModalOpen] = useState(false)
-  const [exportPreset, setExportPreset] = useState('this-week') // 'this-week' | 'this-month' | 'custom'
+  const [exportPreset, setExportPreset] = useState('this-week')
   const [expMinggu, setExpMinggu] = useState(String(getWeekOfMonth(getTodayISO())))
   const [expBulan, setExpBulan] = useState(String(now.getMonth()))
   const [expTahun, setExpTahun] = useState(String(now.getFullYear()))
@@ -67,9 +67,38 @@ export default function RekapPemasukan() {
   // Global Action Feedback Overlay ('loading' | 'success' | null)
   const [feedback, setFeedback] = useState({ status: null, title: '', sub: '' })
 
+  const modalBodyRef = useRef(null)
+
   useEffect(() => {
     fetchRecords()
   }, [])
+
+  // KUNCI SCROLL HALAMAN BELAKANG SAAT MODAL / OVERLAY TERBUKA
+  useEffect(() => {
+    const isAnyOverlayOpen = Boolean(activeModal || isExportModalOpen || feedback.status)
+
+    if (isAnyOverlayOpen) {
+      const scrollY = window.scrollY
+      document.documentElement.style.overflow = 'hidden'
+      document.body.style.overflow = 'hidden'
+      document.body.style.position = 'fixed'
+      document.body.style.top = `-${scrollY}px`
+      document.body.style.left = '0'
+      document.body.style.right = '0'
+      document.body.style.width = '100%'
+
+      return () => {
+        document.documentElement.style.overflow = ''
+        document.body.style.overflow = ''
+        document.body.style.position = ''
+        document.body.style.top = ''
+        document.body.style.left = ''
+        document.body.style.right = ''
+        document.body.style.width = ''
+        window.scrollTo(0, scrollY)
+      }
+    }
+  }, [activeModal, isExportModalOpen, feedback.status])
 
   const fetchRecords = async () => {
     setIsLoading(true)
@@ -152,6 +181,9 @@ export default function RekapPemasukan() {
     }
 
     setActiveModal(kategori)
+    requestAnimationFrame(() => {
+      if (modalBodyRef.current) modalBodyRef.current.scrollTop = 0
+    })
   }
 
   const closeModal = () => {
@@ -207,7 +239,7 @@ export default function RekapPemasukan() {
   const removeLainnyaRow = (id) =>
     lainnyaRows.length > 1 && setLainnyaRows((prev) => prev.filter((r) => r.id !== id))
 
-  // Simpan Batch ke Supabase dengan Loader & Animasi Berhasil
+  // Simpan Batch ke Supabase
   const handleSaveBatch = async (e) => {
     e.preventDefault()
     if (feedback.status === 'loading' || !activeModal) return
@@ -306,7 +338,7 @@ export default function RekapPemasukan() {
     setIsExportModalOpen(true)
   }
 
-  // Filter Data Khusus untuk Unduhan berdasarkan pilihan user
+  // Filter Data Khusus untuk Unduhan
   const exportPreviewList = useMemo(() => {
     const todayStr = getTodayISO()
     const currentWeek = String(getWeekOfMonth(todayStr))
@@ -327,7 +359,6 @@ export default function RekapPemasukan() {
           String(item.tahun) === currentYear
         )
       }
-      // Custom
       if (expMinggu !== 'all' && String(item.minggu_ke) !== expMinggu) return false
       if (expBulan !== 'all' && String(item.bulan) !== expBulan) return false
       if (expTahun !== 'all' && String(item.tahun) !== expTahun) return false
@@ -335,7 +366,7 @@ export default function RekapPemasukan() {
     })
   }, [records, exportPreset, expMinggu, expBulan, expTahun])
 
-  // Eksekusi Unduh Excel 3 Tabel Terpisah & Rapi
+  // Eksekusi Unduh Excel 3 Tabel
   const handleDownloadFormattedExcel = (e) => {
     e.preventDefault()
 
@@ -374,7 +405,6 @@ export default function RekapPemasukan() {
         namaFile = `Rekap_Keuangan_${wPart}_${mPart}_${yPart}.xls`.replace(/\s+/g, '_')
       }
 
-      // Pisahkan menjadi 3 kelompok tabel
       const listKurban = exportPreviewList.filter((i) => i.kategori === 'kurban_persembahan')
       const listBulanan = exportPreviewList.filter((i) => i.kategori === 'persembahan_bulanan')
       const listLainnya = exportPreviewList.filter((i) => i.kategori === 'lainnya')
@@ -436,7 +466,6 @@ export default function RekapPemasukan() {
           <h3 style="margin-bottom:2px;">C. Berita Keuangan Mingguan — GKPI IMMANUEL</h3>
           <p style="margin-top:0;margin-bottom:14px;font-weight:bold;color:#1e3a8a;">Periode: ${judulPeriode}</p>
 
-          <!-- TABEL 1: KURBAN PERSEMBAHAN -->
           <p style="font-weight:bold;margin-bottom:4px;">1. Kurban Persembahan Ibadah Minggu, Kebaktian, Partangiangan</p>
           <table style="border-collapse:collapse;width:680px;margin-bottom:18px;">
             <thead>
@@ -456,7 +485,6 @@ export default function RekapPemasukan() {
             </tbody>
           </table>
 
-          <!-- TABEL 2: PERSEMBAHAN BULANAN -->
           <p style="font-weight:bold;margin-bottom:4px;">2. Persembahan Bulanan</p>
           <table style="border-collapse:collapse;width:680px;margin-bottom:18px;">
             <thead>
@@ -476,7 +504,6 @@ export default function RekapPemasukan() {
             </tbody>
           </table>
 
-          <!-- TABEL 3: LELANG / LAINNYA -->
           <p style="font-weight:bold;margin-bottom:4px;">3. Lelang / Lainnya</p>
           <table style="border-collapse:collapse;width:680px;margin-bottom:18px;">
             <thead>
@@ -496,7 +523,6 @@ export default function RekapPemasukan() {
             </tbody>
           </table>
 
-          <!-- TOTAL KESELURUHAN -->
           <table style="border-collapse:collapse;width:680px;">
             <tr style="background:#dbeafe;font-weight:bold;font-size:12pt;">
               <td style="border:1.5px solid #1e3a8a;padding:9px;text-align:right;width:530px;">TOTAL PEMASUKAN KESELURUHAN</td>
@@ -567,7 +593,7 @@ export default function RekapPemasukan() {
         </button>
       </div>
 
-      {/* 3 TOMBOL INPUT TERPISAH (GLASS GRADIENT CARDS) */}
+      {/* 3 TOMBOL INPUT TERPISAH */}
       <div className="rk-input-triggers">
         <button
           type="button"
@@ -818,98 +844,102 @@ export default function RekapPemasukan() {
             </div>
 
             <form onSubmit={handleDownloadFormattedExcel} className="rk-form">
-              <div className="rk-group">
-                <label>Pilih Periode Laporan</label>
-                <div className="export-preset-grid">
-                  {[
-                    { id: 'this-week', label: 'Minggu Ini' },
-                    { id: 'this-month', label: 'Bulan Ini' },
-                    { id: 'custom', label: 'Pilih Minggu / Bulan' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      className={`preset-pill ${exportPreset === opt.id ? 'active' : ''}`}
-                      onClick={() => setExportPreset(opt.id)}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {exportPreset === 'custom' && (
-                <div className="export-custom-box">
-                  <div className="rk-group">
-                    <label>Minggu Ke-</label>
-                    <select
-                      className="rk-input"
-                      value={expMinggu}
-                      onChange={(e) => setExpMinggu(e.target.value)}
-                    >
-                      <option value="all">Semua Minggu</option>
-                      <option value="1">Minggu ke-1</option>
-                      <option value="2">Minggu ke-2</option>
-                      <option value="3">Minggu ke-3</option>
-                      <option value="4">Minggu ke-4</option>
-                      <option value="5">Minggu ke-5</option>
-                    </select>
-                  </div>
-
-                  <div className="rk-group">
-                    <label>Bulan</label>
-                    <select
-                      className="rk-input"
-                      value={expBulan}
-                      onChange={(e) => setExpBulan(e.target.value)}
-                    >
-                      <option value="all">Semua Bulan</option>
-                      {NAMA_BULAN.map((b, i) => (
-                        <option key={b} value={String(i)}>
-                          {b}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="rk-group">
-                    <label>Tahun</label>
-                    <select
-                      className="rk-input"
-                      value={expTahun}
-                      onChange={(e) => setExpTahun(e.target.value)}
-                    >
-                      <option value="all">Semua Tahun</option>
-                      {availableYears.map((yr) => (
-                        <option key={yr} value={yr}>
-                          {yr}
-                        </option>
-                      ))}
-                    </select>
+              <div className="rk-modal-body">
+                <div className="rk-group">
+                  <label>Pilih Periode Laporan</label>
+                  <div className="export-preset-grid">
+                    {[
+                      { id: 'this-week', label: 'Minggu Ini' },
+                      { id: 'this-month', label: 'Bulan Ini' },
+                      { id: 'custom', label: 'Pilih Minggu / Bulan' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={`preset-pill ${exportPreset === opt.id ? 'active' : ''}`}
+                        onClick={() => setExportPreset(opt.id)}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
-              )}
 
-              <div className="export-summary-preview">
-                <span>Data ditemukan:</span>
-                <strong>{exportPreviewList.length} Transaksi (3 Tabel Rapi)</strong>
+                {exportPreset === 'custom' && (
+                  <div className="export-custom-box">
+                    <div className="rk-group">
+                      <label>Minggu Ke-</label>
+                      <select
+                        className="rk-input"
+                        value={expMinggu}
+                        onChange={(e) => setExpMinggu(e.target.value)}
+                      >
+                        <option value="all">Semua Minggu</option>
+                        <option value="1">Minggu ke-1</option>
+                        <option value="2">Minggu ke-2</option>
+                        <option value="3">Minggu ke-3</option>
+                        <option value="4">Minggu ke-4</option>
+                        <option value="5">Minggu ke-5</option>
+                      </select>
+                    </div>
+
+                    <div className="rk-group">
+                      <label>Bulan</label>
+                      <select
+                        className="rk-input"
+                        value={expBulan}
+                        onChange={(e) => setExpBulan(e.target.value)}
+                      >
+                        <option value="all">Semua Bulan</option>
+                        {NAMA_BULAN.map((b, i) => (
+                          <option key={b} value={String(i)}>
+                            {b}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="rk-group">
+                      <label>Tahun</label>
+                      <select
+                        className="rk-input"
+                        value={expTahun}
+                        onChange={(e) => setExpTahun(e.target.value)}
+                      >
+                        <option value="all">Semua Tahun</option>
+                        {availableYears.map((yr) => (
+                          <option key={yr} value={yr}>
+                            {yr}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                <div className="export-summary-preview">
+                  <span>Data ditemukan:</span>
+                  <strong>{exportPreviewList.length} Transaksi (3 Tabel Rapi)</strong>
+                </div>
               </div>
 
               <div className="rk-modal-foot">
-                <button
-                  type="button"
-                  className="btn-batal"
-                  onClick={() => setIsExportModalOpen(false)}
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="btn-simpan"
-                  disabled={exportPreviewList.length === 0}
-                >
-                  Unduh File (.xls)
-                </button>
+                <div className="modal-btn-group full-mobile">
+                  <button
+                    type="button"
+                    className="btn-batal"
+                    onClick={() => setIsExportModalOpen(false)}
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn-simpan"
+                    disabled={exportPreviewList.length === 0}
+                  >
+                    Unduh File (.xls)
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -933,233 +963,235 @@ export default function RekapPemasukan() {
             </div>
 
             <form onSubmit={handleSaveBatch} className="rk-form">
-              <div className="rk-date-bar">
-                <label htmlFor="rk-tgl">Tanggal</label>
-                <div className="date-input-wrap">
-                  <input
-                    id="rk-tgl"
-                    type="date"
-                    required
-                    className="rk-input"
-                    value={tanggal}
-                    onChange={(e) => setTanggal(e.target.value)}
-                  />
-                  <span className="week-info-tag">
-                    Minggu ke-{getWeekOfMonth(tanggal)} • {NAMA_BULAN[Number(tanggal.split('-')[1]) - 1]} {tanggal.split('-')[0]}
-                  </span>
+              <div className="rk-modal-body" ref={modalBodyRef}>
+                <div className="rk-date-bar">
+                  <label htmlFor="rk-tgl">Tanggal</label>
+                  <div className="date-input-wrap">
+                    <input
+                      id="rk-tgl"
+                      type="date"
+                      required
+                      className="rk-input"
+                      value={tanggal}
+                      onChange={(e) => setTanggal(e.target.value)}
+                    />
+                    <span className="week-info-tag">
+                      Minggu ke-{getWeekOfMonth(tanggal)} • {NAMA_BULAN[Number(tanggal.split('-')[1]) - 1]} {tanggal.split('-')[0]}
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              {/* FORM 1: KURBAN PERSEMBAHAN */}
-              {activeModal === 'kurban_persembahan' && (
-                <div className="rows-container">
-                  {kurbanRows.map((row, idx) => (
-                    <div key={row.id} className="entry-box box-blue">
-                      <div className="entry-head">
-                        <span>#{idx + 1}</span>
-                        {kurbanRows.length > 1 && (
-                          <button
-                            type="button"
-                            className="btn-del-row"
-                            onClick={() => removeKurbanRow(row.id)}
-                          >
-                            Hapus
-                          </button>
-                        )}
+                {/* FORM 1: KURBAN PERSEMBAHAN */}
+                {activeModal === 'kurban_persembahan' && (
+                  <div className="rows-container">
+                    {kurbanRows.map((row, idx) => (
+                      <div key={row.id} className="entry-box box-blue">
+                        <div className="entry-head">
+                          <span>#{idx + 1}</span>
+                          {kurbanRows.length > 1 && (
+                            <button
+                              type="button"
+                              className="btn-del-row"
+                              onClick={() => removeKurbanRow(row.id)}
+                            >
+                              Hapus
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid-kurban">
+                          <div className="rk-group">
+                            <label>Persembahan</label>
+                            <select
+                              className="rk-input"
+                              value={row.ke}
+                              onChange={(e) => updateKurbanRow(row.id, 'ke', e.target.value)}
+                            >
+                              <option value="I">Persembahan I</option>
+                              <option value="II">Persembahan II</option>
+                              <option value="III">Persembahan III</option>
+                              <option value="IV">Persembahan IV</option>
+                            </select>
+                          </div>
+
+                          <div className="rk-group">
+                            <label>Uraian / Keterangan</label>
+                            <input
+                              type="text"
+                              required
+                              className="rk-input"
+                              placeholder="Partangiangan / Ibadah Umum"
+                              value={row.keterangan}
+                              onChange={(e) => updateKurbanRow(row.id, 'keterangan', e.target.value)}
+                            />
+                          </div>
+
+                          <div className="rk-group">
+                            <label>Jumlah (Rp)</label>
+                            <input
+                              type="number"
+                              min="1"
+                              required
+                              className="rk-input"
+                              placeholder="0"
+                              value={row.jumlah}
+                              onChange={(e) => updateKurbanRow(row.id, 'jumlah', e.target.value)}
+                            />
+                          </div>
+                        </div>
                       </div>
+                    ))}
 
-                      <div className="grid-kurban">
-                        <div className="rk-group">
-                          <label>Persembahan</label>
-                          <select
-                            className="rk-input"
-                            value={row.ke}
-                            onChange={(e) => updateKurbanRow(row.id, 'ke', e.target.value)}
-                          >
-                            <option value="I">Persembahan I</option>
-                            <option value="II">Persembahan II</option>
-                            <option value="III">Persembahan III</option>
-                            <option value="IV">Persembahan IV</option>
-                          </select>
+                    <button type="button" className="btn-add-row add-blue" onClick={addKurbanRow}>
+                      + Tambah Persembahan
+                    </button>
+                  </div>
+                )}
+
+                {/* FORM 2: PERSEMBAHAN BULANAN */}
+                {activeModal === 'persembahan_bulanan' && (
+                  <div className="rows-container">
+                    {bulananRows.map((row, idx) => (
+                      <div key={row.id} className="entry-box box-indigo">
+                        <div className="entry-head">
+                          <span>Keluarga #{idx + 1}</span>
+                          {bulananRows.length > 1 && (
+                            <button
+                              type="button"
+                              className="btn-del-row"
+                              onClick={() => removeBulananRow(row.id)}
+                            >
+                              Hapus
+                            </button>
+                          )}
                         </div>
 
                         <div className="rk-group">
-                          <label>Uraian / Keterangan</label>
+                          <label>Keluarga</label>
                           <input
                             type="text"
                             required
                             className="rk-input"
-                            placeholder="Partangiangan / Ibadah Umum"
-                            value={row.keterangan}
-                            onChange={(e) => updateKurbanRow(row.id, 'keterangan', e.target.value)}
-                          />
-                        </div>
-
-                        <div className="rk-group">
-                          <label>Jumlah (Rp)</label>
-                          <input
-                            type="number"
-                            min="1"
-                            required
-                            className="rk-input"
-                            placeholder="0"
-                            value={row.jumlah}
-                            onChange={(e) => updateKurbanRow(row.id, 'jumlah', e.target.value)}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-
-                  <button type="button" className="btn-add-row add-blue" onClick={addKurbanRow}>
-                    + Tambah Persembahan
-                  </button>
-                </div>
-              )}
-
-              {/* FORM 2: PERSEMBAHAN BULANAN */}
-              {activeModal === 'persembahan_bulanan' && (
-                <div className="rows-container">
-                  {bulananRows.map((row, idx) => (
-                    <div key={row.id} className="entry-box box-indigo">
-                      <div className="entry-head">
-                        <span>Keluarga #{idx + 1}</span>
-                        {bulananRows.length > 1 && (
-                          <button
-                            type="button"
-                            className="btn-del-row"
-                            onClick={() => removeBulananRow(row.id)}
-                          >
-                            Hapus
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="rk-group">
-                        <label>Keluarga</label>
-                        <input
-                          type="text"
-                          required
-                          className="rk-input"
-                          placeholder="St E Pangaribuan – P br Damanik"
-                          value={row.keluarga}
-                          onChange={(e) => updateBulananRow(row.id, 'keluarga', e.target.value)}
-                        />
-                      </div>
-
-                      <div className="grid-bulanan">
-                        <div className="rk-group">
-                          <label>Bulan</label>
-                          <select
-                            className="rk-input"
-                            value={row.bulan}
-                            onChange={(e) => updateBulananRow(row.id, 'bulan', e.target.value)}
-                          >
-                            {NAMA_BULAN.map((b, i) => (
-                              <option key={b} value={String(i)}>
-                                {b}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="rk-group">
-                          <label>Tahun</label>
-                          <input
-                            type="number"
-                            required
-                            className="rk-input"
-                            value={row.tahun}
-                            onChange={(e) => updateBulananRow(row.id, 'tahun', e.target.value)}
-                          />
-                        </div>
-
-                        <div className="rk-group">
-                          <label>Jumlah (Rp)</label>
-                          <input
-                            type="number"
-                            min="1"
-                            required
-                            className="rk-input"
-                            placeholder="0"
-                            value={row.jumlah}
-                            onChange={(e) => updateBulananRow(row.id, 'jumlah', e.target.value)}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-
-                  <button type="button" className="btn-add-row add-indigo" onClick={addBulananRow}>
-                    + Tambah Keluarga
-                  </button>
-                </div>
-              )}
-
-              {/* FORM 3: LELANG / LAINNYA */}
-              {activeModal === 'lainnya' && (
-                <div className="rows-container">
-                  {lainnyaRows.map((row, idx) => (
-                    <div key={row.id} className="entry-box box-emerald">
-                      <div className="entry-head">
-                        <span>Item #{idx + 1}</span>
-                        {lainnyaRows.length > 1 && (
-                          <button
-                            type="button"
-                            className="btn-del-row"
-                            onClick={() => removeLainnyaRow(row.id)}
-                          >
-                            Hapus
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="grid-kurban">
-                        <div className="rk-group">
-                          <label>Nama Keluarga</label>
-                          <input
-                            type="text"
-                            required
-                            className="rk-input"
-                            placeholder="Nama keluarga"
+                            placeholder="St E Pangaribuan – P br Damanik"
                             value={row.keluarga}
-                            onChange={(e) => updateLainnyaRow(row.id, 'keluarga', e.target.value)}
+                            onChange={(e) => updateBulananRow(row.id, 'keluarga', e.target.value)}
                           />
                         </div>
 
-                        <div className="rk-group">
-                          <label>Jumlah Lelang / Ket.</label>
-                          <input
-                            type="text"
-                            required
-                            className="rk-input"
-                            placeholder="2 Lelang"
-                            value={row.rincian}
-                            onChange={(e) => updateLainnyaRow(row.id, 'rincian', e.target.value)}
-                          />
-                        </div>
+                        <div className="grid-bulanan">
+                          <div className="rk-group">
+                            <label>Bulan</label>
+                            <select
+                              className="rk-input"
+                              value={row.bulan}
+                              onChange={(e) => updateBulananRow(row.id, 'bulan', e.target.value)}
+                            >
+                              {NAMA_BULAN.map((b, i) => (
+                                <option key={b} value={String(i)}>
+                                  {b}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
 
-                        <div className="rk-group">
-                          <label>Jumlah (Rp)</label>
-                          <input
-                            type="number"
-                            min="1"
-                            required
-                            className="rk-input"
-                            placeholder="0"
-                            value={row.jumlah}
-                            onChange={(e) => updateLainnyaRow(row.id, 'jumlah', e.target.value)}
-                          />
+                          <div className="rk-group">
+                            <label>Tahun</label>
+                            <input
+                              type="number"
+                              required
+                              className="rk-input"
+                              value={row.tahun}
+                              onChange={(e) => updateBulananRow(row.id, 'tahun', e.target.value)}
+                            />
+                          </div>
+
+                          <div className="rk-group">
+                            <label>Jumlah (Rp)</label>
+                            <input
+                              type="number"
+                              min="1"
+                              required
+                              className="rk-input"
+                              placeholder="0"
+                              value={row.jumlah}
+                              onChange={(e) => updateBulananRow(row.id, 'jumlah', e.target.value)}
+                            />
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
 
-                  <button type="button" className="btn-add-row add-emerald" onClick={addLainnyaRow}>
-                    + Tambah Item
-                  </button>
-                </div>
-              )}
+                    <button type="button" className="btn-add-row add-indigo" onClick={addBulananRow}>
+                      + Tambah Keluarga
+                    </button>
+                  </div>
+                )}
+
+                {/* FORM 3: LELANG / LAINNYA */}
+                {activeModal === 'lainnya' && (
+                  <div className="rows-container">
+                    {lainnyaRows.map((row, idx) => (
+                      <div key={row.id} className="entry-box box-emerald">
+                        <div className="entry-head">
+                          <span>Item #{idx + 1}</span>
+                          {lainnyaRows.length > 1 && (
+                            <button
+                              type="button"
+                              className="btn-del-row"
+                              onClick={() => removeLainnyaRow(row.id)}
+                            >
+                              Hapus
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid-kurban">
+                          <div className="rk-group">
+                            <label>Nama Keluarga</label>
+                            <input
+                              type="text"
+                              required
+                              className="rk-input"
+                              placeholder="Nama keluarga"
+                              value={row.keluarga}
+                              onChange={(e) => updateLainnyaRow(row.id, 'keluarga', e.target.value)}
+                            />
+                          </div>
+
+                          <div className="rk-group">
+                            <label>Jumlah Lelang / Ket.</label>
+                            <input
+                              type="text"
+                              required
+                              className="rk-input"
+                              placeholder="2 Lelang"
+                              value={row.rincian}
+                              onChange={(e) => updateLainnyaRow(row.id, 'rincian', e.target.value)}
+                            />
+                          </div>
+
+                          <div className="rk-group">
+                            <label>Jumlah (Rp)</label>
+                            <input
+                              type="number"
+                              min="1"
+                              required
+                              className="rk-input"
+                              placeholder="0"
+                              value={row.jumlah}
+                              onChange={(e) => updateLainnyaRow(row.id, 'jumlah', e.target.value)}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    <button type="button" className="btn-add-row add-emerald" onClick={addLainnyaRow}>
+                      + Tambah Item
+                    </button>
+                  </div>
+                )}
+              </div>
 
               <div className="rk-modal-foot">
                 <div className="modal-total-preview">

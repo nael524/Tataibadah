@@ -3,7 +3,7 @@ import pptBiasa from '../TemplatePPT/Biasa.pptx?url'
 import pptPutih from '../TemplatePPT/Putih.pptx?url'
 import pptHitam from '../TemplatePPT/Hitam.pptx?url'
 import pptNatal from '../TemplatePPT/Natal.pptx?url'
-import '../styles/TemplatePPT.css'
+import '../styles/TemplatePPT.css'  
 const TEMPLATE_PPT_LIST = [
   {
     id: 'biasa',
