@@ -78,19 +78,16 @@ const STORAGE_KEY_PAGE = 'gkpi_active_page'
 const STORAGE_KEY_SPLASH = 'gkpi_splash_shown'
 
 function App() {
-  // Ambil halaman terakhir dari sessionStorage agar tidak reset ke home saat reload
   const [activePage, setActivePage] = useState(() => {
     const saved = sessionStorage.getItem(STORAGE_KEY_PAGE)
     return saved && VALID_PAGES.includes(saved) ? saved : 'home'
   })
 
-  // Tampilkan splash screen hanya pada kunjungan pertama di sesi tab ini
   const [isLoading, setIsLoading] = useState(() => {
     return !sessionStorage.getItem(STORAGE_KEY_SPLASH)
   })
   const [isFadingOut, setIsFadingOut] = useState(false)
 
-  // Simpan setiap perpindahan halaman ke sessionStorage
   const navigateTo = (pageId) => {
     setActivePage(pageId)
     sessionStorage.setItem(STORAGE_KEY_PAGE, pageId)
@@ -99,11 +96,11 @@ function App() {
   useEffect(() => {
     if (!isLoading) return
 
-    const fadeTimer = setTimeout(() => setIsFadingOut(true), 1650)
+    const fadeTimer = setTimeout(() => setIsFadingOut(true), 1450)
     const removeTimer = setTimeout(() => {
       setIsLoading(false)
       sessionStorage.setItem(STORAGE_KEY_SPLASH, 'true')
-    }, 2250)
+    }, 2000)
 
     return () => {
       clearTimeout(fadeTimer)
@@ -119,42 +116,33 @@ function App() {
         <span className="ambient-blob blob-2"></span>
       </div>
 
-      {/* SPLASH / LOADER SCREEN (GLASSMORPHISM ORGANIK TANPA PERSENTASE) */}
+      {/* CLEAR WHITE GLASS SPLASH SCREEN */}
       {isLoading && (
         <div className={`loader-screen ${isFadingOut ? 'fade-out' : ''}`}>
-          <div className="loader-aurora-top"></div>
-          <div className="loader-aurora-bottom"></div>
-          <div className="loader-aurora-center"></div>
+          <div className="loader-light-orb orb-1" aria-hidden="true"></div>
+          <div className="loader-light-orb orb-2" aria-hidden="true"></div>
 
           <div className="loader-glass-card">
-            <span className="card-specular-rim" aria-hidden="true"></span>
+            <span className="card-glass-reflection" aria-hidden="true"></span>
 
-            <div className="orbital-stage">
-              <div className="orbit-halo"></div>
-              <div className="orbit-ring orbit-outer"></div>
-              <div className="orbit-ring orbit-middle"></div>
-              <div className="orbit-glass-core">
-                <img
-                  src={logoGkpi}
-                  alt="Logo GKPI Immanuel"
-                  className="loader-logo"
-                />
-              </div>
+            <div className="logo-glass-medallion">
+              <img
+                src={logoGkpi}
+                alt="Logo GKPI Immanuel"
+                className="loader-logo"
+              />
             </div>
 
             <div className="loader-text-group">
               <span className="loader-org">Gereja Kristen Protestan Indonesia</span>
               <h1 className="loader-title">GKPI IMMANUEL</h1>
               <div className="loader-motto">
-                <span className="motto-dot"></span>
-                <span>Bersekutu • Bersaksi • Melayani</span>
-                <span className="motto-dot"></span>
+                <span>Bersekutu</span>
+                <span className="motto-sep">•</span>
+                <span>Bersaksi</span>
+                <span className="motto-sep">•</span>
+                <span>Melayani</span>
               </div>
-            </div>
-
-            {/* Shimmering Glass Light Bar */}
-            <div className="glass-shimmer-track" aria-hidden="true">
-              <div className="glass-shimmer-wave"></div>
             </div>
           </div>
         </div>
@@ -162,7 +150,7 @@ function App() {
 
       {/* MAIN APPLICATION */}
       <div className={`main-shell ${!isLoading ? 'entered' : ''}`}>
-        {/* Frosted Glass Header */}
+        {/* Frosted White Glass Header */}
         <header className="top-navbar">
           <div className="navbar-inner">
             <button

@@ -64,116 +64,96 @@ body {
   background: radial-gradient(circle, rgba(12, 68, 211, 0.14) 0%, transparent 70%);
 }
 
-/* ================= LOADER SCREEN (LIQUID GLASS) ================= */
+/* ================= CLEAR WHITE GLASS LOADER ================= */
 .loader-screen {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: radial-gradient(circle at 20% 15%, #1658E8 0%, #0935A8 45%, #051F6E 100%);
+  background: linear-gradient(145deg, #FFFFFF 0%, #F1F6FF 50%, #E8F3FF 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.25rem;
+  padding: 1.5rem;
   overflow: hidden;
-  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.6s ease;
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .loader-screen.fade-out {
   opacity: 0;
-  transform: scale(1.03);
-  filter: blur(8px);
+  transform: scale(1.015);
   pointer-events: none;
 }
 
-.loader-aurora-top {
+/* Pantulan cahaya lembut di belakang kaca putih */
+.loader-light-orb {
   position: absolute;
-  top: -18%;
-  right: -12%;
-  width: min(560px, 90vw);
-  height: min(560px, 90vw);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(0, 225, 255, 0.48) 0%, transparent 68%);
-  filter: blur(55px);
-  animation: auroraFloat 6s ease-in-out infinite alternate;
   pointer-events: none;
+  filter: blur(65px);
 }
 
-.loader-aurora-bottom {
-  position: absolute;
-  bottom: -22%;
-  left: -12%;
-  width: min(520px, 85vw);
-  height: min(520px, 85vw);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.38) 0%, transparent 68%);
-  filter: blur(60px);
-  animation: auroraFloat 7s ease-in-out infinite alternate-reverse;
-  pointer-events: none;
+.orb-1 {
+  top: 10%;
+  right: 15%;
+  width: min(380px, 75vw);
+  height: min(380px, 75vw);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.26) 0%, transparent 70%);
 }
 
-.loader-aurora-center {
-  position: absolute;
-  width: min(360px, 75vw);
-  height: min(360px, 75vw);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, transparent 70%);
-  filter: blur(40px);
-  pointer-events: none;
+.orb-2 {
+  bottom: 10%;
+  left: 15%;
+  width: min(400px, 80vw);
+  height: min(400px, 80vw);
+  background: radial-gradient(circle, rgba(12, 68, 211, 0.16) 0%, transparent 70%);
 }
 
-@keyframes auroraFloat {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(-18px, 16px) scale(1.08); }
-}
-
+/* Kartu Kaca Putih Bening */
 .loader-glass-card {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 395px;
-  padding: clamp(2.1rem, 6vw, 3rem) clamp(1.5rem, 5vw, 2.35rem) clamp(1.75rem, 5vw, 2.25rem);
-  border-radius: 32px;
+  max-width: 380px;
+  padding: clamp(2.25rem, 6vw, 3rem) clamp(1.5rem, 5vw, 2.25rem);
+  border-radius: 30px;
   background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.09) 48%,
-    rgba(255, 255, 255, 0.14) 100%
+    145deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.45) 100%
   );
-  backdrop-filter: blur(32px) saturate(165%);
-  -webkit-backdrop-filter: blur(32px) saturate(165%);
-  border: 1px solid rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
   box-shadow:
-    0 32px 64px -12px rgba(3, 16, 66, 0.45),
-    0 0 0 1px rgba(255, 255, 255, 0.1) inset,
-    inset 0 2px 2px rgba(255, 255, 255, 0.6),
-    inset 0 -2px 6px rgba(6, 28, 102, 0.25);
+    0 24px 48px -12px rgba(12, 68, 211, 0.1),
+    0 8px 20px -6px rgba(15, 23, 42, 0.04),
+    inset 0 2px 3px rgba(255, 255, 255, 1),
+    inset 0 -2px 4px rgba(12, 68, 211, 0.04);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  color: #FFFFFF;
   overflow: hidden;
-  animation: cardReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: glassCardEnter 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.card-specular-rim {
+.card-glass-reflection {
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    125deg,
-    rgba(255, 255, 255, 0.38) 0%,
-    rgba(255, 255, 255, 0.05) 35%,
-    transparent 65%
+    130deg,
+    rgba(255, 255, 255, 0.75) 0%,
+    rgba(255, 255, 255, 0.15) 40%,
+    transparent 70%
   );
   pointer-events: none;
 }
 
-@keyframes cardReveal {
+@keyframes glassCardEnter {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.96);
+    transform: translateY(14px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -181,75 +161,45 @@ body {
   }
 }
 
-.orbital-stage {
+/* Medali Kaca Bening untuk Logo */
+.logo-glass-medallion {
   position: relative;
-  width: 126px;
-  height: 126px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 1.5rem;
-}
-
-.orbit-halo {
-  position: absolute;
-  inset: -8px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(0, 225, 255, 0.32) 0%, transparent 70%);
-  filter: blur(10px);
-  animation: haloPulse 3s ease-in-out infinite;
-}
-
-.orbit-ring {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.orbit-outer {
-  inset: 0;
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
-  border-top-color: rgba(255, 255, 255, 0.95);
-  border-right-color: rgba(0, 225, 255, 0.8);
-  animation: orbitClockwise 3.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-}
-
-.orbit-middle {
-  inset: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-bottom-color: rgba(255, 255, 255, 0.88);
-  border-left-color: rgba(0, 225, 255, 0.5);
-  animation: orbitCounter 5s ease-in-out infinite;
-}
-
-.orbit-glass-core {
-  width: 86px;
-  height: 86px;
-  border-radius: 50%;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.14));
+  width: 96px;
+  height: 96px;
+  border-radius: 28px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.6) 100%
+  );
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  border: 1.5px solid #FFFFFF;
+  box-shadow:
+    0 14px 28px -8px rgba(12, 68, 211, 0.14),
+    inset 0 2px 2px #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow:
-    0 12px 30px rgba(6, 28, 102, 0.32),
-    inset 0 1.5px 2px rgba(255, 255, 255, 0.75);
-  animation: coreBreathe 3s ease-in-out infinite;
+  padding: 12px;
+  margin-bottom: 1.45rem;
+  animation: gentleFloat 3.2s ease-in-out infinite;
 }
 
 .loader-logo {
-  width: 68px;
-  height: 68px;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  border-radius: 50%;
-  background: #FFFFFF;
-  padding: 5px;
-  box-shadow: 0 4px 12px rgba(12, 68, 211, 0.18);
+}
+
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
 }
 
 .loader-text-group {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -257,93 +207,39 @@ body {
 
 .loader-org {
   font-size: 0.65rem;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.9);
+  color: #64748B;
   margin-bottom: 0.35rem;
 }
 
 .loader-title {
-  font-size: clamp(1.38rem, 5vw, 1.6rem);
+  font-size: clamp(1.38rem, 5vw, 1.58rem);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  margin-bottom: 0.7rem;
-  text-shadow: 0 2px 12px rgba(6, 24, 92, 0.25);
+  letter-spacing: 0.04em;
+  color: var(--blue-deep);
+  margin-bottom: 0.75rem;
 }
 
 .loader-motto {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.38rem 0.95rem;
+  padding: 0.4rem 1rem;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  font-size: 0.71rem;
-  font-weight: 400;
-  color: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 12px rgba(12, 68, 211, 0.06),
+              inset 0 1px 0 #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #334155;
 }
 
-.motto-dot {
-  width: 4.5px;
-  height: 4.5px;
-  border-radius: 50%;
-  background: #7CEEFF;
-  box-shadow: 0 0 8px #00E1FF;
-  flex-shrink: 0;
-}
-
-/* Shimmering Glass Light Bar (Pengganti Persentase) */
-.glass-shimmer-track {
-  position: relative;
-  width: 140px;
-  height: 4px;
-  margin-top: 1.5rem;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  overflow: hidden;
-}
-
-.glass-shimmer-wave {
-  position: absolute;
-  inset: 0;
-  width: 55%;
-  border-radius: 99px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.85) 50%,
-    rgba(0, 225, 255, 0.9) 80%,
-    transparent 100%
-  );
-  animation: shimmerSlide 1.5s ease-in-out infinite;
-}
-
-@keyframes shimmerSlide {
-  0% { transform: translateX(-110%); }
-  100% { transform: translateX(210%); }
-}
-
-@keyframes orbitClockwise {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes orbitCounter {
-  to { transform: rotate(-360deg); }
-}
-
-@keyframes coreBreathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.03); }
-}
-
-@keyframes haloPulse {
-  0%, 100% { opacity: 0.65; transform: scale(0.96); }
-  50% { opacity: 1; transform: scale(1.06); }
+.motto-sep {
+  color: #0284C7;
+  font-weight: 700;
 }
 
 /* ================= NAVBAR (FROSTED GLASS) ================= */
@@ -367,10 +263,10 @@ body {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.75);
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow: 0 4px 24px -8px rgba(12, 68, 211, 0.06);
 }
 
@@ -399,9 +295,9 @@ body {
   width: 42px;
   height: 42px;
   border-radius: 13px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(203, 213, 225, 0.7);
-  box-shadow: 0 4px 12px rgba(12, 68, 211, 0.06),
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #FFFFFF;
+  box-shadow: 0 4px 12px rgba(12, 68, 211, 0.08),
               inset 0 1px 0 #FFFFFF;
   display: flex;
   align-items: center;
@@ -445,10 +341,10 @@ body {
   gap: 0.45rem;
   padding: 0.4rem 0.9rem;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.8);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(203, 213, 225, 0.8);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03),
+  border: 1px solid #FFFFFF;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04),
               inset 0 1px 0 #FFFFFF;
   font-size: 0.73rem;
   font-weight: 500;

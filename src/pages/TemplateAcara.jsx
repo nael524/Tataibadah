@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
+// Import file .docx secara langsung agar terbaca oleh Vite/Webpack saat di-build
+import templateDocxUrl from '../Template/TataAcara1.docx?url'
 import '../styles/TemplateAcara.css'
 
 const DAFTAR_PENYIMPAN = [
@@ -44,7 +46,10 @@ export default function TemplateAcara() {
   const [arsipList, setArsipList] = useState([])
   const [isLoading, setIsLoading] = useState(true)
 
+  // State Modal (Tambah & Edit)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [editingItem, setEditingItem] = useState(null)
+
   const [namaPenyimpan, setNamaPenyimpan] = useState(DAFTAR_PENYIMPAN[0])
   const [tanggalIbadah, setTanggalIbadah] = useState(getUpcomingSundayISO())
   const [judulAcara, setJudulAcara] = useState('Tata Acara Ibadah & Ulang Tahun')
@@ -68,7 +73,9 @@ export default function TemplateAcara() {
     setIsLoading(false)
   }
 
+  // Buka Modal untuk Tambah Karya Baru
   const openModalSimpan = () => {
+    setEditingItem(null)
     setTanggalIbadah(getUpcomingSundayISO())
     setNamaPenyimpan(DAFTAR_PENYIMPAN[0])
     setJudulAcara('Tata Acara Ibadah & Ulang Tahun')
@@ -76,49 +83,120 @@ export default function TemplateAcara() {
     setIsModalOpen(true)
   }
 
+  // Buka Modal untuk Edit Karya yang Sudah Ada
+  const openModalEdit = (item) => {
+    setEditingItem(item)
+    setNamaPenyimpan(item.nama_penyimpan)
+    setTanggalIbadah(item.tanggal_ibadah)
+    setJudulAcara(item.judul_acara)
+    setSelectedFile(null) // Opsional: isi jika ingin mengganti file .docx
+    setIsModalOpen(true)
+  }
+
   const closeModal = () => {
     if (isUploading) return
     setIsModalOpen(false)
+    setEditingItem(null)
     setSelectedFile(null)
   }
 
-  const handleSimpanKarya = async (e) => {
+  // Unduh file secara paksa sebagai Blob agar langsung terunduh bersih & siap edit di Word
+  const handleDownloadDirect = async (url, filename) => {
+    try {
+      const response = await fetch(url)
+      if (!response.ok) throw new Error('Gagal mengambil file')
+      const blob = await response.blob()
+      const blobUrl = window.URL.createObjectURL(blob)
+
+      const link = document.createElement('a')
+      link.href = blobUrl
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(blobUrl)
+    } catch (err) {
+      // Fallback jika CORS memblokir fetch
+      window.open(url, '_blank')
+    }
+  }
+
+  const handleSimpanAtauEditKarya = async (e) => {
     e.preventDefault()
-    if (!selectedFile || !namaPenyimpan || !tanggalIbadah || isUploading) return
+    if (!namaPenyimpan || !tanggalIbadah || isUploading) return
+    if (!editingItem && !selectedFile) return
 
     setIsUploading(true)
     try {
-      const fileExt = selectedFile.name.split('.').pop()
-      const cleanAuthor = namaPenyimpan.replace(/\s+/g, '_')
-      const uniqueFileName = `${tanggalIbadah}_${cleanAuthor}_${Date.now()}.${fileExt}`
+      let finalFileUrl = editingItem?.file_url || ''
+      let finalFileName = editingItem?.nama_file || ''
 
-      const { error: uploadError } = await supabase.storage
-        .from('arsip-tata-acara')
-        .upload(uniqueFileName, selectedFile, { cacheControl: '3600', upsert: false })
+      // Jika ada file baru yang diunggah (baik mode Tambah atau mode Edit ganti file)
+      if (selectedFile) {
+        const fileExt = selectedFile.name.split('.').pop()
+        const cleanAuthor = namaPenyimpan.replace(/\s+/g, '_')
+        const uniqueFileName = `${tanggalIbadah}_${cleanAuthor}_${Date.now()}.${fileExt}`
 
-      if (uploadError) throw uploadError
+        const { error: uploadError } = await supabase.storage
+          .from('arsip-tata-acara')
+          .upload(uniqueFileName, selectedFile, {
+            cacheControl: '3600',
+            upsert: false,
+            contentType:
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          })
 
-      const { data: publicUrlData } = supabase.storage
-        .from('arsip-tata-acara')
-        .getPublicUrl(uniqueFileName)
+        if (uploadError) throw uploadError
 
-      const { data: insertedRow, error: dbError } = await supabase
-        .from('arsip_tata_acara')
-        .insert([
-          {
+        const { data: publicUrlData } = supabase.storage
+          .from('arsip-tata-acara')
+          .getPublicUrl(uniqueFileName)
+
+        finalFileUrl = publicUrlData.publicUrl
+        finalFileName = selectedFile.name
+      }
+
+      if (editingItem) {
+        // UPDATE DATA YANG ADA
+        const { data: updatedRow, error: updateError } = await supabase
+          .from('arsip_tata_acara')
+          .update({
             nama_penyimpan: namaPenyimpan,
             tanggal_ibadah: tanggalIbadah,
             judul_acara: judulAcara.trim() || 'Tata Acara Ibadah',
-            nama_file: selectedFile.name,
-            file_url: publicUrlData.publicUrl,
-          },
-        ])
-        .select()
-        .single()
+            nama_file: finalFileName,
+            file_url: finalFileUrl,
+          })
+          .eq('id', editingItem.id)
+          .select()
+          .single()
 
-      if (dbError) throw dbError
+        if (updateError) throw updateError
 
-      setArsipList((prev) => [insertedRow, ...prev])
+        setArsipList((prev) =>
+          prev.map((item) => (item.id === updatedRow.id ? updatedRow : item))
+        )
+      } else {
+        // INSERT DATA BARU
+        const { data: insertedRow, error: dbError } = await supabase
+          .from('arsip_tata_acara')
+          .insert([
+            {
+              nama_penyimpan: namaPenyimpan,
+              tanggal_ibadah: tanggalIbadah,
+              judul_acara: judulAcara.trim() || 'Tata Acara Ibadah',
+              nama_file: finalFileName,
+              file_url: finalFileUrl,
+            },
+          ])
+          .select()
+          .single()
+
+        if (dbError) throw dbError
+
+        setArsipList((prev) => [insertedRow, ...prev])
+      }
+
       closeModal()
     } catch (err) {
       alert('Gagal menyimpan: ' + err.message)
@@ -171,8 +249,9 @@ export default function TemplateAcara() {
           </div>
         </div>
 
+        {/* Tombol Unduh Template Asli dari folder ./Template/TataAcara1.docx */}
         <a
-          href="/pages/Template/TataAcara1.docx"
+          href={templateDocxUrl}
           download="TataAcara1.docx"
           className="tpl-glass-dl-btn"
         >
@@ -209,7 +288,7 @@ export default function TemplateAcara() {
                     <th>Jadwal Ibadah</th>
                     <th>Dokumen</th>
                     <th>Penyimpan</th>
-                    <th className="w-act">Unduh</th>
+                    <th className="w-act">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -232,20 +311,32 @@ export default function TemplateAcara() {
                         </div>
                       </td>
                       <td className="w-act">
-                        <a
-                          href={item.file_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          download={item.nama_file}
-                          className="btn-icon-dl"
-                          title="Unduh Dokumen"
-                        >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                            <polyline points="7 10 12 15 17 10" />
-                            <line x1="12" y1="15" x2="12" y2="3" />
-                          </svg>
-                        </a>
+                        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                          <button
+                            type="button"
+                            onClick={() => openModalEdit(item)}
+                            className="btn-icon-dl"
+                            title="Edit / Ganti Dokumen"
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                            </svg>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadDirect(item.file_url, item.nama_file)}
+                            className="btn-icon-dl"
+                            title="Unduh Dokumen (.docx)"
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                              <polyline points="7 10 12 15 17 10" />
+                              <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -253,7 +344,7 @@ export default function TemplateAcara() {
               </table>
             </div>
 
-            {/* TAMPILAN MOBILE CARD LIST (OTOMATIS MUNCUL DI HP) */}
+            {/* TAMPILAN MOBILE CARD LIST */}
             <div className="tpl-mobile-cards">
               {arsipList.map((item) => (
                 <div key={item.id} className="tpl-m-card">
@@ -261,20 +352,32 @@ export default function TemplateAcara() {
                     <span className="date-pill">
                       {formatTanggalLengkap(item.tanggal_ibadah)}
                     </span>
-                    <a
-                      href={item.file_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      download={item.nama_file}
-                      className="btn-icon-dl"
-                      aria-label="Unduh"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                        <polyline points="7 10 12 15 17 10" />
-                        <line x1="12" y1="15" x2="12" y2="3" />
-                      </svg>
-                    </a>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <button
+                        type="button"
+                        onClick={() => openModalEdit(item)}
+                        className="btn-icon-dl"
+                        aria-label="Edit"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                        </svg>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadDirect(item.file_url, item.nama_file)}
+                        className="btn-icon-dl"
+                        aria-label="Unduh"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                          <polyline points="7 10 12 15 17 10" />
+                          <line x1="12" y1="15" x2="12" y2="3" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
 
                   <div className="doc-title">{item.judul_acara}</div>
@@ -293,18 +396,18 @@ export default function TemplateAcara() {
         )}
       </div>
 
-      {/* GLASS MODAL SIMPAN KARYA */}
+      {/* GLASS MODAL SIMPAN / EDIT KARYA */}
       {isModalOpen && (
         <div className="tpl-overlay" onClick={closeModal}>
           <div className="tpl-glass-modal" onClick={(e) => e.stopPropagation()}>
             <div className="tpl-modal-top">
-              <h3>Simpan Karya</h3>
+              <h3>{editingItem ? 'Edit Karya Tersimpan' : 'Simpan Karya'}</h3>
               <button type="button" className="tpl-x" onClick={closeModal} aria-label="Tutup">
                 ×
               </button>
             </div>
 
-            <form onSubmit={handleSimpanKarya} className="tpl-form">
+            <form onSubmit={handleSimpanAtauEditKarya} className="tpl-form">
               <div className="tpl-group">
                 <label>Penyimpan</label>
                 <div className="tpl-author-pills">
@@ -324,7 +427,7 @@ export default function TemplateAcara() {
               <div className="tpl-group">
                 <div className="label-row">
                   <label htmlFor="tgl-ibadah">Tanggal Ibadah</label>
-                  <span className="auto-tag">Minggu Terdekat</span>
+                  {!editingItem && <span className="auto-tag">Minggu Terdekat</span>}
                 </div>
                 <input
                   id="tgl-ibadah"
@@ -354,12 +457,16 @@ export default function TemplateAcara() {
               </div>
 
               <div className="tpl-group">
-                <label>File Word (.docx)</label>
+                <label>
+                  {editingItem
+                    ? 'Ganti File Word (.docx) — Opsional'
+                    : 'File Word (.docx)'}
+                </label>
                 <label className={`tpl-dropzone ${selectedFile ? 'selected' : ''}`}>
                   <input
                     type="file"
                     accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                    required
+                    required={!editingItem}
                     onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                   />
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -367,7 +474,11 @@ export default function TemplateAcara() {
                     <polyline points="14 2 14 8 20 8" />
                   </svg>
                   <span className="drop-text">
-                    {selectedFile ? selectedFile.name : 'Pilih file .docx'}
+                    {selectedFile
+                      ? selectedFile.name
+                      : editingItem
+                      ? `File saat ini: ${editingItem.nama_file} (Klik untuk ganti)`
+                      : 'Pilih file .docx'}
                   </span>
                 </label>
               </div>
@@ -384,9 +495,13 @@ export default function TemplateAcara() {
                 <button
                   type="submit"
                   className="btn-solid"
-                  disabled={isUploading || !selectedFile}
+                  disabled={isUploading || (!editingItem && !selectedFile)}
                 >
-                  {isUploading ? 'Menyimpan...' : 'Simpan'}
+                  {isUploading
+                    ? 'Menyimpan...'
+                    : editingItem
+                    ? 'Simpan Perubahan'
+                    : 'Simpan'}
                 </button>
               </div>
             </form>
