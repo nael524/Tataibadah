@@ -7,20 +7,6 @@ const NAMA_BULAN = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
 ]
 
-// Data manual/statis bawaan
-const getInitialData = () => {
-  const today = new Date()
-  const m = String(today.getMonth() + 1).padStart(2, '0')
-  const dToday = String(today.getDate()).padStart(2, '0')
-
-  const next3Days = new Date(today)
-  next3Days.setDate(today.getDate() + 3)
-  const mNext = String(next3Days.getMonth() + 1).padStart(2, '0')
-  const dNext = String(next3Days.getDate()).padStart(2, '0')
-
-  
-}
-
 const getBirthdayInfo = (dateStr) => {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -57,8 +43,7 @@ const formatTanggalIndo = (dateStr) => {
 }
 
 export default function DataUlangTahun() {
-  const [dbList, setDbList] = useState([])
-  const [staticOverrides, setStaticOverrides] = useState({})
+  const [dataList, setDataList] = useState([])
 
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -91,9 +76,8 @@ export default function DataUlangTahun() {
           id: row.id,
           nama: row.nama,
           tanggalLahir: row.tanggal_lahir,
-          isStatic: false,
         }))
-        setDbList(formatted)
+        setDataList(formatted)
       }
       setIsLoading(false)
     }
@@ -101,13 +85,17 @@ export default function DataUlangTahun() {
     fetchUlangTahun()
   }, [])
 
-  // Gabungkan data Supabase + data manual bawaan
-  const dataList = useMemo(() => {
-    const staticData = getInitialData().map((item) =>
-      staticOverrides[item.id] ? { ...item, ...staticOverrides[item.id] } : item
-    )
-    return [...dbList, ...staticData]
-  }, [dbList, staticOverrides])
+  // Kunci scroll halaman utama saat modal terbuka
+  useEffect(() => {
+    if (isModalOpen) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [isModalOpen])
 
   const availableYears = useMemo(() => {
     const years = new Set(dataList.map((item) => item.tanggalLahir.split('-')[0]))
@@ -172,7 +160,7 @@ export default function DataUlangTahun() {
     setTanggalInput('')
   }
 
-  // Simpan Tambah atau Edit
+  // Simpan Tambah atau Edit ke Supabase
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!namaInput.trim() || !tanggalInput || isSubmitting) return
@@ -180,44 +168,29 @@ export default function DataUlangTahun() {
     setIsSubmitting(true)
 
     if (editingItem) {
-      // MODE EDIT
-      if (editingItem.isStatic) {
-        setStaticOverrides((prev) => ({
-          ...prev,
-          [editingItem.id]: {
-            nama: namaInput.trim(),
-            tanggalLahir: tanggalInput,
-          },
-        }))
-        setIsSubmitting(false)
-        closeModal()
-      } else {
-        const { data, error } = await supabase
-          .from('ulang_tahun')
-          .update({
-            nama: namaInput.trim(),
-            tanggal_lahir: tanggalInput,
-          })
-          .eq('id', editingItem.id)
-          .select()
-          .single()
+      const { data, error } = await supabase
+        .from('ulang_tahun')
+        .update({
+          nama: namaInput.trim(),
+          tanggal_lahir: tanggalInput,
+        })
+        .eq('id', editingItem.id)
+        .select()
+        .single()
 
-        if (error) {
-          alert('Gagal memperbarui data: ' + error.message)
-        } else if (data) {
-          setDbList((prev) =>
-            prev.map((row) =>
-              row.id === editingItem.id
-                ? { ...row, nama: data.nama, tanggalLahir: data.tanggal_lahir }
-                : row
-            )
+      if (error) {
+        alert('Gagal memperbarui data: ' + error.message)
+      } else if (data) {
+        setDataList((prev) =>
+          prev.map((row) =>
+            row.id === editingItem.id
+              ? { ...row, nama: data.nama, tanggalLahir: data.tanggal_lahir }
+              : row
           )
-          closeModal()
-        }
-        setIsSubmitting(false)
+        )
+        closeModal()
       }
     } else {
-      // MODE TAMBAH BARU KE SUPABASE
       const { data, error } = await supabase
         .from('ulang_tahun')
         .insert([
@@ -232,19 +205,19 @@ export default function DataUlangTahun() {
       if (error) {
         alert('Gagal menyimpan data: ' + error.message)
       } else if (data) {
-        setDbList((prev) => [
+        setDataList((prev) => [
           {
             id: data.id,
             nama: data.nama,
             tanggalLahir: data.tanggal_lahir,
-            isStatic: false,
           },
           ...prev,
         ])
         closeModal()
       }
-      setIsSubmitting(false)
     }
+
+    setIsSubmitting(false)
   }
 
   const exportToCSV = () => {
@@ -314,7 +287,7 @@ export default function DataUlangTahun() {
 
   return (
     <div className="ultah-page">
-      {/* HEADER BAR - SEJAJAR & PRESISI */}
+      {/* HEADER BAR */}
       <div className="ultah-header-bar">
         <div className="ultah-title-block">
           <span className="ultah-eyebrow">Arsip Jemaat</span>
@@ -429,7 +402,7 @@ export default function DataUlangTahun() {
         </div>
       </div>
 
-      {/* TABEL DATA: NO, NAMA, TANGGAL LAHIR, EDIT */}
+      {/* TABEL DATA: NO, NAMA, TANGGAL LAHIR, AKSI */}
       <div className="table-card">
         <div className="table-info-strip">
           <span>
@@ -501,7 +474,7 @@ export default function DataUlangTahun() {
         </div>
       </div>
 
-      {/* MODAL ELEGAN: TAMBAH & EDIT DATA */}
+      {/* MODAL POP-UP ATAS: TAMBAH & EDIT DATA */}
       {isModalOpen && (
         <div className="modal-overlay" onClick={closeModal}>
           <div className="modal-card elegant-modal" onClick={(e) => e.stopPropagation()}>
@@ -527,7 +500,7 @@ export default function DataUlangTahun() {
                   <p className="modal-subtitle">
                     {editingItem
                       ? 'Perbarui informasi nama atau tanggal lahir jemaat'
-                      : 'Data baru akan tersimpan otomatis'}
+                      : 'Data baru akan tersimpan otomatis ke database'}
                   </p>
                 </div>
               </div>

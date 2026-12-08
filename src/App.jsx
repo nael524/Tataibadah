@@ -73,33 +73,64 @@ const MENU_ITEMS = [
   },
 ]
 
+const VALID_PAGES = ['home', ...MENU_ITEMS.map((item) => item.id)]
+const STORAGE_KEY_PAGE = 'gkpi_active_page'
+const STORAGE_KEY_SPLASH = 'gkpi_splash_shown'
+
 function App() {
-  const [isLoading, setIsLoading] = useState(true)
+  // Ambil halaman terakhir dari sessionStorage agar tidak reset ke home saat reload
+  const [activePage, setActivePage] = useState(() => {
+    const saved = sessionStorage.getItem(STORAGE_KEY_PAGE)
+    return saved && VALID_PAGES.includes(saved) ? saved : 'home'
+  })
+
+  // Tampilkan splash screen hanya pada kunjungan pertama di sesi tab ini
+  const [isLoading, setIsLoading] = useState(() => {
+    return !sessionStorage.getItem(STORAGE_KEY_SPLASH)
+  })
   const [isFadingOut, setIsFadingOut] = useState(false)
-  const [activePage, setActivePage] = useState('home')
+
+  // Simpan setiap perpindahan halaman ke sessionStorage
+  const navigateTo = (pageId) => {
+    setActivePage(pageId)
+    sessionStorage.setItem(STORAGE_KEY_PAGE, pageId)
+  }
 
   useEffect(() => {
-    const fadeTimer = setTimeout(() => setIsFadingOut(true), 2100)
-    const removeTimer = setTimeout(() => setIsLoading(false), 2750)
+    if (!isLoading) return
+
+    const fadeTimer = setTimeout(() => setIsFadingOut(true), 1650)
+    const removeTimer = setTimeout(() => {
+      setIsLoading(false)
+      sessionStorage.setItem(STORAGE_KEY_SPLASH, 'true')
+    }, 2250)
 
     return () => {
       clearTimeout(fadeTimer)
       clearTimeout(removeTimer)
     }
-  }, [])
-
-  const currentItem = MENU_ITEMS.find((item) => item.id === activePage)
+  }, [isLoading])
 
   return (
     <div className="app-root">
-      {/* SPLASH / LOADER SCREEN */}
+      {/* AMBIENT BACKGROUND LIGHTS */}
+      <div className="ambient-backdrop" aria-hidden="true">
+        <span className="ambient-blob blob-1"></span>
+        <span className="ambient-blob blob-2"></span>
+      </div>
+
+      {/* SPLASH / LOADER SCREEN (GLASSMORPHISM ORGANIK TANPA PERSENTASE) */}
       {isLoading && (
         <div className={`loader-screen ${isFadingOut ? 'fade-out' : ''}`}>
           <div className="loader-aurora-top"></div>
           <div className="loader-aurora-bottom"></div>
+          <div className="loader-aurora-center"></div>
 
           <div className="loader-glass-card">
+            <span className="card-specular-rim" aria-hidden="true"></span>
+
             <div className="orbital-stage">
+              <div className="orbit-halo"></div>
               <div className="orbit-ring orbit-outer"></div>
               <div className="orbit-ring orbit-middle"></div>
               <div className="orbit-glass-core">
@@ -120,19 +151,24 @@ function App() {
                 <span className="motto-dot"></span>
               </div>
             </div>
+
+            {/* Shimmering Glass Light Bar */}
+            <div className="glass-shimmer-track" aria-hidden="true">
+              <div className="glass-shimmer-wave"></div>
+            </div>
           </div>
         </div>
       )}
 
       {/* MAIN APPLICATION */}
       <div className={`main-shell ${!isLoading ? 'entered' : ''}`}>
-        {/* Clean White Header */}
+        {/* Frosted Glass Header */}
         <header className="top-navbar">
           <div className="navbar-inner">
             <button
               type="button"
               className="brand-button"
-              onClick={() => setActivePage('home')}
+              onClick={() => navigateTo('home')}
             >
               <div className="logo-badge">
                 <img src={logoGkpi} alt="Logo GKPI" className="header-logo" />
@@ -147,7 +183,7 @@ function App() {
               <button
                 type="button"
                 className="back-glass-btn"
-                onClick={() => setActivePage('home')}
+                onClick={() => navigateTo('home')}
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="19" y1="12" x2="5" y2="12" />
@@ -185,7 +221,7 @@ function App() {
                     key={item.id}
                     type="button"
                     className={`blue-glass-btn ${item.variant}`}
-                    onClick={() => setActivePage(item.id)}
+                    onClick={() => navigateTo(item.id)}
                   >
                     <span className="glass-sheen" aria-hidden="true"></span>
                     <span className="glass-glow-corner" aria-hidden="true"></span>
@@ -232,8 +268,7 @@ function App() {
 
           {activePage === 'rekap-pemasukan' && <RekapPemasukan />}
 
-          {activePage === 'template-ppt' && <TemplatePPT/>}
-          
+          {activePage === 'template-ppt' && <TemplatePPT />}
         </main>
       </div>
     </div>
