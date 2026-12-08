@@ -18,18 +18,7 @@ const getInitialData = () => {
   const mNext = String(next3Days.getMonth() + 1).padStart(2, '0')
   const dNext = String(next3Days.getDate()).padStart(2, '0')
 
-  return [
-    { id: 'static-1', nama: 'St. Parlindungan Sihombing', tanggalLahir: `1974-${m}-${dToday}`, isStatic: true },
-    { id: 'static-2', nama: 'Ruth Damayanti Simanjuntak', tanggalLahir: `1996-${mNext}-${dNext}`, isStatic: true },
-    { id: 'static-3', nama: 'Tiurmaida br. Hutabarat', tanggalLahir: `1981-${m}-18`, isStatic: true },
-    { id: 'static-4', nama: 'Jonathan Kristian Tobing', tanggalLahir: '2014-03-14', isStatic: true },
-    { id: 'static-5', nama: 'Pdt. Hotman Marpaung, S.Th', tanggalLahir: '1979-05-22', isStatic: true },
-    { id: 'static-6', nama: 'Ester Novita Siregar', tanggalLahir: '1999-08-09', isStatic: true },
-    { id: 'static-7', nama: 'Mangapul Manullang', tanggalLahir: '1968-11-27', isStatic: true },
-    { id: 'static-8', nama: 'Grace Natalia Panggabean', tanggalLahir: '2003-01-19', isStatic: true },
-    { id: 'static-9', nama: 'Rosmawati br. Tampubolon', tanggalLahir: '1977-07-04', isStatic: true },
-    { id: 'static-10', nama: 'Samuel Andreas Situmorang', tanggalLahir: '1991-09-30', isStatic: true },
-  ]
+  
 }
 
 const getBirthdayInfo = (dateStr) => {
