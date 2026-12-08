@@ -88,6 +88,11 @@ function App() {
   })
   const [isFadingOut, setIsFadingOut] = useState(false)
 
+  // Otomatis scroll ke paling atas setiap kali halaman berpindah
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [activePage])
+
   const navigateTo = (pageId) => {
     setActivePage(pageId)
     sessionStorage.setItem(STORAGE_KEY_PAGE, pageId)

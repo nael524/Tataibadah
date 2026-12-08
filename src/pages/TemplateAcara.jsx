@@ -245,7 +245,7 @@ export default function TemplateAcara() {
               <span className="glass-chip">Tata Ibadah</span>
               <span className="glass-chip chip-accent">+ Ulang Tahun</span>
             </div>
-            <h2>TataAcara1.docx</h2>
+            <h2>TemplateAcara.docx</h2>
           </div>
         </div>
 
