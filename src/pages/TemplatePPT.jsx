@@ -26,7 +26,7 @@ const TEMPLATE_PPT_LIST = [
   {
     id: 'hitam',
     number: '03',
-    title: 'Hari Kematian',
+    title: 'Malam Tahun Baru',
     fileName: 'Hitam.pptx',
     tag: 'Penghiburan & Kedukaan',
     theme: 'theme-slate',
