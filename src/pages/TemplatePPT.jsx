@@ -4,6 +4,7 @@ import pptPutih from '../TemplatePPT/Putih.pptx?url'
 import pptHitam from '../TemplatePPT/Hitam.pptx?url'
 import pptNatal from '../TemplatePPT/Natal.pptx?url'
 import pptTahunBaru from '../TemplatePPT/Tahun.pptx?url'
+import pptMalam from '../TemplatePPT/Malam.pptx?url'
 import '../styles/TemplatePPT.css'  
 const TEMPLATE_PPT_LIST = [
   {
@@ -32,6 +33,15 @@ const TEMPLATE_PPT_LIST = [
     tag: 'Penghiburan & Kedukaan',
     theme: 'theme-slate',
     fileUrl: pptHitam,
+  },
+  {
+    id: 'Malam Natal',
+    number: '06',
+    title: 'Malam Natal',
+    fileName: 'Hitam.pptx',
+    tag: 'Malam Natal Design',
+    theme: 'theme-slate',
+    fileUrl: pptMalam,
   },
   {
     id: 'natal',
