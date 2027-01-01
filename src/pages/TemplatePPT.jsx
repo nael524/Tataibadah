@@ -3,6 +3,7 @@ import pptBiasa from '../TemplatePPT/Biasa.pptx?url'
 import pptPutih from '../TemplatePPT/Putih.pptx?url'
 import pptHitam from '../TemplatePPT/Hitam.pptx?url'
 import pptNatal from '../TemplatePPT/Natal.pptx?url'
+import pptTahunBaru from '../TemplatePPT/Tahun.pptx?url'
 import '../styles/TemplatePPT.css'  
 const TEMPLATE_PPT_LIST = [
   {
@@ -40,6 +41,15 @@ const TEMPLATE_PPT_LIST = [
     tag: 'Kelahiran Kristus',
     theme: 'theme-crimson',
     fileUrl: pptNatal,
+  },
+  {
+    id: 'tahun_baru',
+    number: '05',
+    title: 'Tahun Baru',
+    fileName: 'Tahun.pptx',
+    tag: 'Tahun Baru',
+    theme: 'theme-emerald',
+    fileUrl: pptTahunBaru,
   },
   // Jika sudah ada file ke-5 di folder src/TemplatePPT/, tinggal import di atas & aktifkan item ini:
   // {
